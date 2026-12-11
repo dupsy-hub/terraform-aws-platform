@@ -14,7 +14,7 @@ anywhere.
 
 | Module | What it creates | Status |
 | --- | --- | --- |
-| [`vpc`](modules/vpc) | VPC with public and private subnets, NAT gateway and flow logs | Planned |
+| [`vpc`](modules/vpc) | VPC with public and private subnets, NAT gateway and flow logs | In progress |
 | [`compute`](modules/compute) | Launch template, auto scaling group and application load balancer | Planned |
 | [`ecs-service`](modules/ecs-service) | Container service on ECS Fargate behind a load balancer | Planned |
 | [`observability`](modules/observability) | KMS-encrypted CloudWatch log groups with retention, and alarms | Planned |
@@ -26,7 +26,7 @@ account (for example from `aws login`).
 
 ```bash
 git clone https://github.com/dupsy-hub/terraform-aws-platform.git
-cd terraform-aws-platform/examples/basic
+cd terraform-aws-platform/examples/vpc
 terraform init
 terraform apply
 # when you are done:
