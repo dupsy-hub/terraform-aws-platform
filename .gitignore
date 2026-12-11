@@ -1,0 +1,36 @@
+# Terraform working files
+.terraform/
+.terraform.lock.hcl.bak
+*.tfplan
+*.tfplan.json
+crash.log
+crash.*.log
+
+# State files can hold secrets: never commit them
+*.tfstate
+*.tfstate.*
+
+# Variable files often hold real values: commit *.tfvars.example instead
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Local overrides
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI config
+.terraformrc
+terraform.rc
+
+# Go test cache and binaries
+test/vendor/
+*.test
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
