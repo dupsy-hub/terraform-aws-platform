@@ -37,3 +37,8 @@ test/vendor/
 
 # Lock files belong to root configs (examples), not reusable modules
 modules/**/.terraform.lock.hcl
+
+# Plan output written by CI
+tfplan
+plan.txt
+plan.log

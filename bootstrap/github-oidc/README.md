@@ -1,0 +1,42 @@
+# github-oidc (bootstrap)
+
+One-time setup that lets GitHub Actions log in to AWS without stored keys.
+
+It creates:
+
+- the GitHub OIDC provider in IAM (or reuses the existing one), so AWS
+  trusts tokens issued by GitHub Actions
+- a **plan role**, `terraform-aws-platform-github-plan`, with read-only
+  access, that only this repository's pull request runs can assume
+
+```text
+GitHub Actions (pull request run)
+   │  1. asks GitHub for a signed OIDC token
+   │     sub = repo:dupsy-hub/terraform-aws-platform:pull_request
+   ▼
+AWS STS  AssumeRoleWithWebIdentity
+   │  2. checks the token's signature, audience and subject
+   ▼
+Temporary credentials for the plan role (1 hour, read-only)
+```
+
+## Apply it
+
+Run once from a laptop with admin credentials (for example after
+`aws login`). State stays local and is git-ignored.
+
+```bash
+cd bootstrap/github-oidc
+terraform init
+terraform apply                                # new account
+terraform apply -var create_oidc_provider=false  # provider already exists
+```
+
+Then store the role ARN where the workflow can read it:
+
+```bash
+gh variable set AWS_PLAN_ROLE_ARN --body "$(terraform output -raw plan_role_arn)"
+```
+
+The ARN is not a secret: the trust policy, not the ARN, decides who can
+use the role.

@@ -1,9 +1,10 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-MODULES  := $(wildcard modules/*)
-EXAMPLES := $(wildcard examples/*)
-DIRS     := $(MODULES) $(EXAMPLES)
+MODULES   := $(wildcard modules/*)
+EXAMPLES  := $(wildcard examples/*)
+BOOTSTRAP := $(wildcard bootstrap/*)
+DIRS      := $(MODULES) $(EXAMPLES) $(BOOTSTRAP)
 
 .PHONY: help init fmt fmt-check validate lint scan docs test check clean
 
