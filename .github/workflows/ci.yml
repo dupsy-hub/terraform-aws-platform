@@ -1,0 +1,156 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege by default; jobs ask for more only when they need it.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run already in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans the full history
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+
+      - name: Install tflint plugins
+        run: tflint --init --config "$GITHUB_WORKSPACE/.tflint.hcl"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Format, validate, lint and security scan
+        run: make check
+
+      - name: Scan for secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  plan:
+    name: plan (${{ matrix.example }})
+    needs: checks
+    # Forks cannot get AWS credentials, so only plan for branches in this repo.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # request the OIDC token used to log in to AWS
+      pull-requests: write # post the plan as a comment
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [vpc]
+    defaults:
+      run:
+        working-directory: examples/${{ matrix.example }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Log in to AWS with OIDC (no stored keys)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          role-session-name: plan-${{ matrix.example }}-${{ github.run_id }}
+          aws-region: us-east-1
+
+      - name: terraform init
+        run: terraform init -no-color
+
+      - name: terraform plan
+        id: plan
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          terraform plan -no-color -lock=false -out=tfplan 2>&1 | tee plan.log
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Comment the plan on the pull request
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          EXAMPLE: ${{ matrix.example }}
+          OUTCOME: ${{ steps.plan.outcome }}
+        with:
+          script: |
+            const fs = require('fs');
+            const dir = `examples/${process.env.EXAMPLE}`;
+            const ok = process.env.OUTCOME === 'success';
+            const file = ok ? `${dir}/plan.txt` : `${dir}/plan.log`;
+            let text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No output.';
+
+            const max = 60000;
+            if (text.length > max) {
+              text = text.slice(0, max) + '\n\n... truncated, see the workflow log for the full plan.';
+            }
+
+            const summary = ok
+              ? (text.match(/Plan: .*|No changes\..*/) || ['Plan finished.'])[0]
+              : 'Plan failed.';
+
+            const marker = `<!-- plan:${process.env.EXAMPLE} -->`;
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              marker,
+              `### terraform plan: \`examples/${process.env.EXAMPLE}\` (${ok ? 'succeeded' : 'failed'})`,
+              '',
+              `**${summary}**`,
+              '',
+              '<details><summary>Show plan</summary>',
+              '',
+              '```hcl',
+              text,
+              '```',
+              '',
+              '</details>',
+              '',
+              `Commit ${context.sha.slice(0, 7)} · [workflow run](${runUrl})`,
+            ].join('\n');
+
+            // Update the previous plan comment for this example instead of adding a new one.
+            const { data: comments } = await github.rest.issues.listComments({
+              ...context.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const previous = comments.find(c => c.user.type === 'Bot' && c.body.includes(marker));
+
+            if (previous) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
+
+      - name: Fail the job if the plan failed
+        if: steps.plan.outcome != 'success'
+        run: exit 1
