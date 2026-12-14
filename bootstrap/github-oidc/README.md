@@ -12,7 +12,7 @@ It creates:
 ```text
 GitHub Actions (pull request run)
    │  1. asks GitHub for a signed OIDC token
-   │     sub = repo:dupsy-hub/terraform-aws-platform:pull_request
+   │     sub = repo:dupsy-hub@106795442/terraform-aws-platform@1492474164:pull_request
    ▼
 AWS STS  AssumeRoleWithWebIdentity
    │  2. checks the token's signature, audience and subject
@@ -40,3 +40,15 @@ gh variable set AWS_PLAN_ROLE_ARN --body "$(terraform output -raw plan_role_arn)
 
 The ARN is not a secret: the trust policy, not the ARN, decides who can
 use the role.
+
+## Subject claim format
+
+GitHub uses immutable subject claims for newer repositories: the subject
+includes the owner and repository IDs, not only their names, so a deleted
+or renamed repository cannot be re-created by someone else to take over
+the role. The trust policy matches that exact format. Check what your
+repository sends with:
+
+```bash
+gh api repos/dupsy-hub/terraform-aws-platform/actions/oidc/customization/sub
+```
