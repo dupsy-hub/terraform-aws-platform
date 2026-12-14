@@ -15,8 +15,8 @@ anywhere.
 | Module | What it creates | Status |
 | --- | --- | --- |
 | [`vpc`](modules/vpc) | VPC with public and private subnets, NAT gateway and flow logs | Ready |
-| [`compute`](modules/compute) | Launch template, auto scaling group and application load balancer | In progress |
-| [`ecs-service`](modules/ecs-service) | Container service on ECS Fargate behind a load balancer | Planned |
+| [`compute`](modules/compute) | Launch template, auto scaling group and application load balancer | Ready |
+| [`ecs-service`](modules/ecs-service) | Container service on ECS Fargate behind a load balancer | Ready |
 | [`observability`](modules/observability) | KMS-encrypted CloudWatch log groups with retention, and alarms | Ready |
 
 ## Quick start
