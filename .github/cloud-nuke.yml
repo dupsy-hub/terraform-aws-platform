@@ -1,0 +1,89 @@
+# Filter for the cleanup workflow. For every resource type it may touch,
+# include only resources tagged ManagedBy = terratest. The tests set that
+# tag (test/helpers_test.go); nothing else in the account carries it.
+#
+# Keep this list in step with --resource-type in .github/workflows/cleanup.yml.
+
+ECSService:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+ECSCluster:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+AutoScalingGroup:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+EC2:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+LaunchTemplate:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+ELBv2:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+CloudWatchAlarm:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+SNS:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+# Log groups match on the test name instead of the tag. When a test's ECS
+# cluster is deleted, Container Insights sends its last metrics a few seconds
+# later and AWS re-creates /aws/ecs/containerinsights/<name>/performance with
+# no tags. Every test log group has "/tt-" plus 6 characters in its path.
+CloudWatchLogGroup:
+  include:
+    names_regex:
+      - "/tt-[a-z0-9]{6}(/|$)"
+
+KMSCustomerKeys:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+IAMRoles:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+NATGateway:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+ElasticIP:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+SecurityGroup:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+InternetGateway:
+  include:
+    tags:
+      ManagedBy: "^terratest$"
+
+VPC:
+  include:
+    tags:
+      ManagedBy: "^terratest$"

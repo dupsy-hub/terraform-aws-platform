@@ -13,11 +13,11 @@ provider "aws" {
   region = var.region
 
   default_tags {
-    tags = {
+    tags = merge({
       Project   = "terraform-aws-platform"
       Example   = "ecs-service"
       ManagedBy = "terraform"
-    }
+    }, var.tags)
   }
 }
 
@@ -28,6 +28,8 @@ module "vpc" {
   name                    = var.name
   single_nat_gateway      = true
   flow_log_retention_days = 7
+
+  tags = var.tags
 }
 
 # 2. An encrypted log group for the container, and the alarm topic.
@@ -41,6 +43,8 @@ module "observability" {
   log_groups = {
     app = { retention_days = 7 }
   }
+
+  tags = var.tags
 }
 
 # 3. Containers behind a load balancer, logging to the encrypted log group
@@ -65,4 +69,6 @@ module "ecs_service" {
 
   create_alarms   = true
   alarm_topic_arn = module.observability.alarm_topic_arn
+
+  tags = var.tags
 }

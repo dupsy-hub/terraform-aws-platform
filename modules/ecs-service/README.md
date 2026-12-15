@@ -41,6 +41,15 @@ servers to patch or size, tasks in private subnets, logs in CloudWatch.
   and redirects HTTP to it.
 - Optional alarms for server errors (HTTP 5xx) and unhealthy tasks.
 
+## Known behaviour
+
+When the cluster is deleted, Container Insights sends its last metrics a
+few seconds later. If its log group is already gone, AWS re-creates
+`/aws/ecs/containerinsights/<name>/performance` outside Terraform. It is
+empty, keeps data for 1 day and costs nothing, but it is left behind. Delete
+it with `aws logs delete-log-group`, or set `container_insights = false` if
+you do not need the metrics.
+
 ## Usage
 
 ```hcl

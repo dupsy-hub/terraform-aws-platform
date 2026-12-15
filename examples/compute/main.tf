@@ -13,11 +13,11 @@ provider "aws" {
   region = var.region
 
   default_tags {
-    tags = {
+    tags = merge({
       Project   = "terraform-aws-platform"
       Example   = "compute"
       ManagedBy = "terraform"
-    }
+    }, var.tags)
   }
 }
 
@@ -28,6 +28,8 @@ module "vpc" {
   name                    = var.name
   single_nat_gateway      = true
   flow_log_retention_days = 7
+
+  tags = var.tags
 }
 
 # 2. Alarm notifications.
@@ -37,6 +39,8 @@ module "observability" {
   name                     = var.name
   kms_deletion_window_days = 7
   alarm_emails             = var.alarm_emails
+
+  tags = var.tags
 }
 
 # 3. Servers behind a load balancer, in the network above, with alarms sent
@@ -56,4 +60,6 @@ module "compute" {
 
   create_alarms   = true
   alarm_topic_arn = module.observability.alarm_topic_arn
+
+  tags = var.tags
 }

@@ -37,3 +37,15 @@ variable "create_oidc_provider" {
   type        = bool
   default     = true
 }
+
+variable "test_environment" {
+  description = "GitHub environment whose jobs may assume the test role."
+  type        = string
+  default     = "aws-test"
+}
+
+variable "test_name_prefix" {
+  description = "Name prefix of the IAM roles the tests create. Must match uniqueName() in test/helpers_test.go."
+  type        = string
+  default     = "tt-"
+}

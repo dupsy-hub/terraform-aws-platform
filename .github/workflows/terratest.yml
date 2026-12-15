@@ -1,0 +1,68 @@
+name: terratest
+
+# Applies each example in real AWS, checks it works, then destroys it.
+# It costs a few cents per run, so it runs on demand and once a week (to
+# catch breakage from AWS or provider changes), not on every pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Which test to run
+        type: choice
+        options: [all, TestVpc, TestObservability, TestCompute, TestEcsService]
+        default: all
+  schedule:
+    - cron: "0 4 * * 1" # Mondays 04:00 UTC
+
+permissions:
+  contents: read
+
+# Tests and the cleanup job share this group, so cleanup never runs while a
+# test is still building. Never cancel a run part-way: that leaves resources.
+concurrency:
+  group: aws-test
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  test:
+    name: terratest (${{ matrix.test }})
+    runs-on: ubuntu-latest
+    # The AWS test role trusts only jobs in this environment, and the
+    # environment only allows the main branch.
+    environment: aws-test
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false # one failing test must not stop (and orphan) the others
+      matrix:
+        test: ${{ fromJSON((inputs.test == '' || inputs.test == 'all') && '["TestVpc","TestObservability","TestCompute","TestEcsService"]' || format('["{0}"]', inputs.test)) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false # Terratest reads Terraform's raw output
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: test/go.mod
+          cache-dependency-path: test/go.sum
+
+      - uses: aws-actions/configure-aws-credentials@dc15517b1aa1e4c7e2ab3bd1ab7a6d3a5c1c56e1 # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_TEST_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 3600
+
+      - name: Run ${{ matrix.test }}
+        working-directory: test
+        env:
+          TEST_NAME: ${{ matrix.test }}
+        run: go test -v -timeout 50m -run "^${TEST_NAME}\$" ./...
