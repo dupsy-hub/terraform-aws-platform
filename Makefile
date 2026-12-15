@@ -43,8 +43,20 @@ docs: ## Regenerate module READMEs with terraform-docs
 		terraform-docs --config .terraform-docs.yml $$d; \
 	done
 
+PLUGIN_CACHE := $(HOME)/.terraform.d/plugin-cache
+
+# Tests run in parallel, each in a temporary copy of an example. A shared
+# plugin cache stops every copy downloading its own AWS provider (~700 MB).
+# Filling the cache first, one example at a time, keeps parallel runs from
+# writing to it at once.
 test: ## Run Terratest (creates real AWS resources, then destroys them)
-	cd test && go test -v -timeout 45m ./...
+	@mkdir -p $(PLUGIN_CACHE)
+	@tmp=$$(mktemp -d) && \
+		printf 'terraform {\n  required_providers {\n    aws = { source = "hashicorp/aws" }\n  }\n}\n' > $$tmp/main.tf && \
+		cp examples/vpc/.terraform.lock.hcl $$tmp/ && \
+		TF_PLUGIN_CACHE_DIR=$(PLUGIN_CACHE) terraform -chdir=$$tmp init -backend=false -input=false >/dev/null && \
+		rm -rf $$tmp
+	cd test && TF_PLUGIN_CACHE_DIR=$(PLUGIN_CACHE) go test -v -timeout 60m ./...
 
 check: fmt-check validate lint scan ## Run every check that costs nothing
 

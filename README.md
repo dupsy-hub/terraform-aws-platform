@@ -59,6 +59,35 @@ make test    # Terratest: creates real resources, then destroys them
 
 Run `make help` to list every target.
 
+## Testing
+
+Checks run in layers, cheapest first:
+
+| Layer | What it catches | When it runs |
+| --- | --- | --- |
+| fmt, validate, tflint | Formatting, syntax, provider mistakes | Every commit (pre-commit) and pull request |
+| trivy, gitleaks | Insecure settings, committed secrets | Every commit and pull request |
+| `terraform plan` | Changes that fail against the real AWS API | Every pull request, read-only role |
+| Terratest | Infrastructure that deploys but does not work | On demand and every Monday |
+
+Each Terratest test copies one example to a temporary folder, applies it with
+a unique `tt-` name, checks that it works (for example, that the page loads
+through the load balancer), then destroys it, even when a check fails.
+
+If a run is cancelled before it destroys, the nightly cleanup workflow
+deletes resources tagged `ManagedBy = terratest` that are over 3 hours old.
+It only considers the resource types listed in
+[`cleanup.yml`](.github/workflows/cleanup.yml), filtered by the tag in
+[`cloud-nuke.yml`](.github/cloud-nuke.yml). Run it by hand with
+`dry_run` (the default) to see what it would delete.
+
+Both workflows use a separate AWS role from the plan role. It is assumed
+through GitHub OIDC only by jobs in the `aws-test` environment, which only
+the main branch can use. It has PowerUserAccess, plus IAM changes limited to
+roles named `tt-*`. See [bootstrap/github-oidc](bootstrap/github-oidc).
+
+A full run costs a few US cents.
+
 ## Design decisions
 
 - [0001. Use ECS on Fargate, not EKS](docs/decisions/0001-ecs-over-eks.md)

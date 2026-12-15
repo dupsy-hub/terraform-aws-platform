@@ -8,6 +8,11 @@ It creates:
   trusts tokens issued by GitHub Actions
 - a **plan role**, `terraform-aws-platform-github-plan`, with read-only
   access, that only this repository's pull request runs can assume
+- a **test role**, `terraform-aws-platform-github-test`, for the Terratest
+  and cleanup workflows. Only jobs in the `aws-test` GitHub environment can
+  assume it (subject `...:environment:aws-test`). It has PowerUserAccess,
+  plus IAM changes limited to roles and instance profiles named `tt-*`, and
+  it may attach only the two AWS managed policies the modules use
 
 ```text
 GitHub Actions (pull request run)
@@ -36,6 +41,14 @@ Then store the role ARN where the workflow can read it:
 
 ```bash
 gh variable set AWS_PLAN_ROLE_ARN --body "$(terraform output -raw plan_role_arn)"
+```
+
+Create the test environment, allow only the main branch to use it, and
+store the test role ARN:
+
+```bash
+gh api -X PUT repos/dupsy-hub/terraform-aws-platform/environments/aws-test -F 'deployment_branch_policy[protected_branches]=true' -F 'deployment_branch_policy[custom_branch_policies]=false'
+gh variable set AWS_TEST_ROLE_ARN --body "$(terraform output -raw test_role_arn)"
 ```
 
 The ARN is not a secret: the trust policy, not the ARN, decides who can

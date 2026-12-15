@@ -13,11 +13,11 @@ provider "aws" {
   region = var.region
 
   default_tags {
-    tags = {
+    tags = merge({
       Project   = "terraform-aws-platform"
       Example   = "vpc"
       ManagedBy = "terraform"
-    }
+    }, var.tags)
   }
 }
 
@@ -32,4 +32,6 @@ module "vpc" {
   single_nat_gateway = true
 
   flow_log_retention_days = 7
+
+  tags = var.tags
 }

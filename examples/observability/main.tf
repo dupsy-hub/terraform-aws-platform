@@ -13,11 +13,11 @@ provider "aws" {
   region = var.region
 
   default_tags {
-    tags = {
+    tags = merge({
       Project   = "terraform-aws-platform"
       Example   = "observability"
       ManagedBy = "terraform"
-    }
+    }, var.tags)
   }
 }
 
@@ -49,4 +49,6 @@ module "observability" {
       threshold   = 10000
     }
   }
+
+  tags = var.tags
 }

@@ -15,3 +15,9 @@ variable "alarm_emails" {
   type        = list(string)
   default     = []
 }
+
+variable "tags" {
+  description = "Extra tags for every resource. The tests use this to label what they create."
+  type        = map(string)
+  default     = {}
+}
