@@ -1,5 +1,10 @@
 # terraform-aws-platform
 
+[![ci](https://github.com/dupsy-hub/terraform-aws-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/dupsy-hub/terraform-aws-platform/actions/workflows/ci.yml)
+[![terratest](https://github.com/dupsy-hub/terraform-aws-platform/actions/workflows/terratest.yml/badge.svg)](https://github.com/dupsy-hub/terraform-aws-platform/actions/workflows/terratest.yml)
+[![release](https://img.shields.io/github/v/release/dupsy-hub/terraform-aws-platform)](https://github.com/dupsy-hub/terraform-aws-platform/releases)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+
 Reusable, tested Terraform modules for building a small AWS platform:
 networking, compute, containers and observability.
 
@@ -7,17 +12,31 @@ Every module ships with a working example, automated tests and generated
 documentation. CI uses GitHub OIDC, so no long-lived AWS keys are stored
 anywhere.
 
-> Status: in progress. Modules are added one at a time; the table below shows
-> what is ready.
-
 ## Modules
 
-| Module | What it creates | Status |
-| --- | --- | --- |
-| [`vpc`](modules/vpc) | VPC with public and private subnets, NAT gateway and flow logs | Ready |
-| [`compute`](modules/compute) | Launch template, auto scaling group and application load balancer | Ready |
-| [`ecs-service`](modules/ecs-service) | Container service on ECS Fargate behind a load balancer | Ready |
-| [`observability`](modules/observability) | KMS-encrypted CloudWatch log groups with retention, and alarms | Ready |
+| Module | What it creates |
+| --- | --- |
+| [`vpc`](modules/vpc) | VPC with public and private subnets, NAT gateway and flow logs |
+| [`compute`](modules/compute) | Launch template, auto scaling group and application load balancer |
+| [`ecs-service`](modules/ecs-service) | Container service on ECS Fargate behind a load balancer |
+| [`observability`](modules/observability) | KMS-encrypted CloudWatch log groups with retention, and alarms |
+
+## Usage
+
+Pin a release tag when you call a module from your own code:
+
+```hcl
+module "vpc" {
+  source = "git::https://github.com/dupsy-hub/terraform-aws-platform.git//modules/vpc?ref=v1.0.0"
+
+  name       = "demo"
+  cidr_block = "10.0.0.0/16"
+  az_count   = 2
+}
+```
+
+Each module's README lists its inputs and outputs. Releases follow
+[semantic versioning](https://semver.org); see the [changelog](CHANGELOG.md).
 
 ## Quick start
 
@@ -68,13 +87,13 @@ Checks run in layers, cheapest first:
 | fmt, validate, tflint | Formatting, syntax, provider mistakes | Every commit (pre-commit) and pull request |
 | trivy, gitleaks | Insecure settings, committed secrets | Every commit and pull request |
 | `terraform plan` | Changes that fail against the real AWS API | Every pull request, read-only role |
-| Terratest | Infrastructure that deploys but does not work | On demand and every Monday |
+| Terratest | Infrastructure that deploys but does not work | On demand |
 
 Each Terratest test copies one example to a temporary folder, applies it with
 a unique `tt-` name, checks that it works (for example, that the page loads
 through the load balancer), then destroys it, even when a check fails.
 
-If a run is cancelled before it destroys, the nightly cleanup workflow
+If a run is cancelled before it destroys, run the cleanup workflow. It
 deletes resources tagged `ManagedBy = terratest` that are over 3 hours old.
 It only considers the resource types listed in
 [`cleanup.yml`](.github/workflows/cleanup.yml), filtered by the tag in

@@ -1,12 +1,10 @@
 name: cleanup
 
 # Safety net for tests that crash or are cancelled before they destroy what
-# they built. Every night it deletes resources tagged ManagedBy = terratest
-# that are more than 3 hours old. Nothing else is touched: see
-# .github/cloud-nuke.yml for the filter.
+# they built. Run it by hand after such a run: it deletes resources tagged
+# ManagedBy = terratest that are more than 3 hours old. Nothing else is
+# touched: see .github/cloud-nuke.yml for the filter.
 on:
-  schedule:
-    - cron: "0 3 * * *" # every night, 03:00 UTC
   workflow_dispatch:
     inputs:
       dry_run:
