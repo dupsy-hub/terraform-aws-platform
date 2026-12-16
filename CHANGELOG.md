@@ -26,8 +26,8 @@ First stable release.
 - Pre-commit hooks: fmt, validate, tflint, trivy, gitleaks, terraform-docs.
 - CI on every pull request: the same checks plus `terraform plan` through
   GitHub OIDC with a read-only role.
-- Terratest suite for all four examples, run on demand and every Monday
-  with a separate test role.
-- Nightly cleanup of leftover test resources with cloud-nuke.
+- Terratest suite for all four examples, run on demand with a
+  separate test role.
+- Cleanup workflow for leftover test resources, using cloud-nuke.
 
 [1.0.0]: https://github.com/dupsy-hub/terraform-aws-platform/releases/tag/v1.0.0

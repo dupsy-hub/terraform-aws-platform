@@ -87,13 +87,13 @@ Checks run in layers, cheapest first:
 | fmt, validate, tflint | Formatting, syntax, provider mistakes | Every commit (pre-commit) and pull request |
 | trivy, gitleaks | Insecure settings, committed secrets | Every commit and pull request |
 | `terraform plan` | Changes that fail against the real AWS API | Every pull request, read-only role |
-| Terratest | Infrastructure that deploys but does not work | On demand and every Monday |
+| Terratest | Infrastructure that deploys but does not work | On demand |
 
 Each Terratest test copies one example to a temporary folder, applies it with
 a unique `tt-` name, checks that it works (for example, that the page loads
 through the load balancer), then destroys it, even when a check fails.
 
-If a run is cancelled before it destroys, the nightly cleanup workflow
+If a run is cancelled before it destroys, run the cleanup workflow. It
 deletes resources tagged `ManagedBy = terratest` that are over 3 hours old.
 It only considers the resource types listed in
 [`cleanup.yml`](.github/workflows/cleanup.yml), filtered by the tag in

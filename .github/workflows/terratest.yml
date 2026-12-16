@@ -1,8 +1,8 @@
 name: terratest
 
 # Applies each example in real AWS, checks it works, then destroys it.
-# It costs a few cents per run, so it runs on demand and once a week (to
-# catch breakage from AWS or provider changes), not on every pull request.
+# It costs a few cents per run, so it only runs on demand (Actions tab, "Run
+# workflow"), not on every pull request or on a schedule.
 on:
   workflow_dispatch:
     inputs:
@@ -11,8 +11,6 @@ on:
         type: choice
         options: [all, TestVpc, TestObservability, TestCompute, TestEcsService]
         default: all
-  schedule:
-    - cron: "0 4 * * 1" # Mondays 04:00 UTC
 
 permissions:
   contents: read
